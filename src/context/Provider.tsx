@@ -1,22 +1,41 @@
 "use client"
-import { JSX, useState } from "react";
-import { ContextGlobal } from "./Context";
+import { ReactNode, useState, useEffect } from "react";
+import { ContextGlobal, UserType } from "./Context";
 
-interface props {
-  children: JSX.Element | JSX.Element[];
+interface ProviderProps {
+  children: ReactNode;
 }
 
+export const Provider = ({ children }: ProviderProps) => {
+  const [user, setUser] = useState<UserType | null>(null);
 
-export const Provider = ({children}:props)=>{
+  // Al cargar el sitio, verificamos si ya había una sesión guardada en el navegador
+  useEffect(() => {
+    const savedUser = localStorage.getItem("app_user");
+    if (savedUser) {
+      try {
+        setUser(JSON.parse(savedUser));
+      } catch (error) {
+        console.error("Error al cargar sesión:", error);
+      }
+    }
+  }, []);
 
-    const name = "julio";
-    const pi = 3.1416
+  // Función para iniciar sesión
+  const login = (userData: UserType) => {
+    setUser(userData);
+    localStorage.setItem("app_user", JSON.stringify(userData));
+  };
 
-    const [contador, setContador] = useState(0);
-    const [isSelected, setIsSelected] = useState(false);
+  // Función para cerrar sesión
+  const logout = () => {
+    setUser(null);
+    localStorage.removeItem("app_user");
+  };
 
-
-    return <ContextGlobal.Provider value={{name, pi, contador, setContador, isSelected, setIsSelected}}>
-        {children}
+  return (
+    <ContextGlobal.Provider value={{ user, login, logout }}>
+      {children}
     </ContextGlobal.Provider>
-}
+  );
+};

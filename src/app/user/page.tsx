@@ -1,65 +1,65 @@
 "use client";
 
-import { ContextGlobal } from "@/context/Context";
-import { getUser } from "@/services/users";
-import { Button, Chip } from "@heroui/react";
+import React, { useContext, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useContext, useEffect, useState } from "react";
+import { ContextGlobal } from "@/context/Context";
+import { Chip } from "@heroui/react";
+import { CustomCard } from "@/components/CustomCard";
+import { CustomButton } from "@/components/CustomButton";
 
-interface personProps {
-  name: string;
-  code: number;
-  message: string;
-}
-
-const User = () => {
-  const [person, setPerson] = useState<personProps>();
-
-const {name , pi} = useContext(ContextGlobal);
-
-
-
-
-
-  const fetchData = async () => {
-    const result = await getUser();
-    setPerson(result);
-  };
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchData();
-  }, []);
-
+export default function UserPage() {
+  const { user, logout } = useContext(ContextGlobal);
   const router = useRouter();
-  const goToAdmin = () => {
-    router.push("/admin/users");
-  };
 
-  const goToBack = () => {
-    router.back();
+  // Si no hay usuario en sesión, lo enviamos de vuelta al Login
+  useEffect(() => {
+    const savedUser = localStorage.getItem("app_user");
+    if (!user && !savedUser) {
+      router.push("/");
+    }
+  }, [user, router]);
+
+  const handleLogout = () => {
+    logout();
+    router.push("/");
   };
 
   return (
-    <>
-      <h1>Vista users</h1>
-      <div>La persona es: {person?.name}</div>
-      <button onClick={goToAdmin}> ir a admin</button>
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-tr from-[#FCDDD3] via-[#FDF4F0] to-[#FCE3DA] p-4 font-sans">
+      <CustomCard 
+        title={`¡Hola, ${user ? user.name : "Usuario"}!`}
+        subtitle="Sesión iniciada correctamente"
+        className="text-center"
+      >
+        <div className="flex flex-col items-center gap-6 mt-2">
+          
+          <Chip color="success" variant="soft" size="sm" className="font-semibold text-emerald-600 bg-emerald-50 border border-emerald-250 rounded-full px-3 py-1">
+            Perfil de Usuario
+          </Chip>
+          
+          <p className="text-slate-600 text-sm leading-relaxed">
+            Has iniciado sesión de forma exitosa como usuario regular en la plataforma. Aquí puedes ver tu información básica:
+          </p>
 
-      {/* {person && (
-        <div>{person.name}</div>
-      )} */}
+          <div className="w-full bg-[#FDF8F6] border border-[#FCDDD3]/60 rounded-[20px] p-5 flex flex-col gap-3.5 text-left shadow-sm">
+            <div className="flex justify-between border-b border-dashed border-slate-200 pb-2">
+              <span className="text-xs font-bold text-[#E26D5C]">Tu Correo</span>
+              <span className="text-sm font-semibold text-slate-700">{user?.email}</span>
+            </div>
+            <div className="flex justify-between pb-1">
+              <span className="text-xs font-bold text-[#E26D5C]">Rol Asignado</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-100 rounded-full px-2.5 py-0.5 border border-slate-200">{user?.role}</span>
+            </div>
+          </div>
 
-      <Button variant="danger" onPress={goToBack}>Ir Atras</Button>
-
-      <Chip>
-        {name}
-      </Chip>
-      <Chip>
-        {pi}
-      </Chip>
-    </>
+          <CustomButton
+            onPress={handleLogout}
+            className="mt-2"
+          >
+            Cerrar Sesión
+          </CustomButton>
+        </div>
+      </CustomCard>
+    </div>
   );
-};
-
-export default User;
+}

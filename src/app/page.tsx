@@ -1,121 +1,118 @@
 "use client";
 
-import { Card } from "@/components/Card";
-import { DarkMode } from "@/components/DarkMode";
-import { getTodoList } from "@/services/todolist";
+import React, { useState, useContext, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { ContextGlobal } from "@/context/Context";
+import { CustomCard } from "@/components/CustomCard";
+import { CustomInput } from "@/components/CustomInput";
+import { CustomButton } from "@/components/CustomButton";
+import Link from "next/link";
 
-interface todoListProps {
-  id: string;
-  title: string;
-  startDate?: number | undefined;
-  endDate?: number | undefined;
-  state: "pending" | "inProgress" | "done";
-}
-
-export default function Home() {
-  const [valor, setValor] = useState("");
-  const [todoList, setTodoList] = useState<todoListProps[]>([]);
-
-      const router = useRouter();
-
-  const addTask = () => {
-    if (valor.trim() == "") {
-      return;
-    }
-    const task: todoListProps = {
-      id: crypto.randomUUID(),
-      title: valor,
-      state: "pending",
-    };
-
-    // setTodoList([...todoList, task]);
-    setValor("");
-  };
-
-  const startTask = (id: string) => {
-    const taskFound = todoList.find((task) => task.id == id);
-    if (taskFound) {
-      taskFound.state = "inProgress";
-      taskFound.startDate = Date.now();
-    }
-    // setTodoList([...todoList]);
-  };
-
-  const endTask = (id: string) => {
-    const taskFound = todoList.find((task) => task.id == id);
-    if (taskFound) {
-      taskFound.state = "done";
-      taskFound.endDate = Date.now();
-    }
-    // setTodoList([...todoList]);
-  };
-
-  const deleteTask = (id: string) => {
-    const newArray = todoList.filter((task) => task.id != id);
-    // setTodoList([...newArray]);
-  };
-
-
-
+export default function LoginPage() {
+  const router = useRouter();
+  const { user, login } = useContext(ContextGlobal);
   
-  useEffect(()=>{
-    const fetchData = async ()=>{
-      const info = await getTodoList();
-      console.log(info.data)
-      setTodoList(info.data)
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  // Si ya hay un usuario logueado, redirigimos automáticamente a su vista
+  useEffect(() => {
+    if (user) {
+      if (user.role === "admin") {
+        router.push("/admin");
+      } else {
+        router.push("/user");
+      }
     }
-    fetchData()
-  },[])
+  }, [user, router]);
 
-const goToAdmin = ()=>{
-  router.push("/admin/users")
-}
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
 
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Error al iniciar sesión");
+      }
+
+      // Guardamos el usuario en el contexto global (y localStorage)
+      login(data.user);
+
+      // Redirigimos según el rol
+      if (data.user.role === "admin") {
+        router.push("/admin");
+      } else {
+        router.push("/user");
+      }
+
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <div className="todo-app">
-        <h1>Todo list</h1>
-
-        <DarkMode/>
-
-        <div className="todo-input">
-          <input
-            placeholder="Nueva tarea..."
-            onChange={(e) => {
-              setValor(e.target.value);
-            }}
-            value={valor}
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-tr from-[#FCDDD3] via-[#FDF4F0] to-[#FCE3DA] p-4 font-sans">
+      <CustomCard 
+        title="Iniciar Sesión" 
+        subtitle="Bienvenido de nuevo, ingresa tus datos"
+      >
+        <form onSubmit={handleLogin} className="flex flex-col gap-5 mt-4">
+          
+          <CustomInput
+            type="email"
+            label="Correo Electrónico"
+            placeholder="correo@ejemplo.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
           />
-          <button className="btn-add" onClick={addTask}>
-            Agregar
-          </button>
-          <button className="btn-add" onClick={goToAdmin}>
-            Ir a Admin
-          </button>
-        </div>
 
-        <div className="todo-list">
-          {todoList.map((task) => {
-            return (
-              <div key={task.id}>
-                <Card
-                  description={task.title}
-                  state={task.state}
-                  startDate={task.startDate}
-                  endDate={task.endDate}
-                  id={task.id}
-                  handleStart={startTask}
-                  handleEnd={endTask}
-                  handleDelete={deleteTask}
-                />
-              </div>
-            );
-          })}
-        </div>
-      </div>
+          <CustomInput
+            type="password"
+            label="Contraseña"
+            placeholder="Tu contraseña"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+
+          {error && (
+            <div className="bg-red-500/10 border border-red-500/20 text-red-600 text-xs p-3.5 rounded-2xl text-center font-medium">
+              {error}
+            </div>
+          )}
+
+          <CustomButton
+            type="submit"
+            isDisabled={loading}
+            className="mt-2"
+          >
+            {loading ? "Iniciando sesión..." : "Ingresar"}
+          </CustomButton>
+
+          <div className="text-center text-sm text-slate-500 mt-2 font-medium">
+            ¿No tienes una cuenta?{" "}
+            <Link href="/auth/register" className="text-[#E26D5C] hover:underline font-bold">
+              Regístrate aquí
+            </Link>
+          </div>
+        </form>
+      </CustomCard>
     </div>
   );
 }
